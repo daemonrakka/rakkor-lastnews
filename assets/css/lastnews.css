@@ -48,6 +48,18 @@
   margin-bottom: 0;
 }
 
+.rk-ln-header__title a,
+.rk-ln-header__desc a {
+  color: #FBBF24;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rk-ln-header__title a:hover,
+.rk-ln-header__desc a:hover {
+  color: #FDE047;
+}
+
 /* Sort Button next to title */
 .rk-ln-sort-btn {
   display: inline-flex;

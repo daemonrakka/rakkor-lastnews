@@ -3,7 +3,7 @@
  * Plugin Name: Rakkor - LastNews
  * Plugin URI: https://lynxhub.cloud
  * Description: Extension modulaire pour Rakkor affichant les articles en grille personnalisable (1 à 5 colonnes, 1 à 30 articles, Derniers articles ou Catégorie), avec Titre et Description RichText, bouton de tri par date optionnel et date au-dessus de chaque carte.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.2
  * Requires PHP: 8.0
  * Requires Plugins: rakkor
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RAKKOR_LASTNEWS_VERSION', '1.0.0' );
+define( 'RAKKOR_LASTNEWS_VERSION', '1.1.0' );
 define( 'RAKKOR_LASTNEWS_URL', plugin_dir_url( __FILE__ ) );
 
 class Rakkor_LastNews_Addon {
@@ -86,10 +86,12 @@ class Rakkor_LastNews_Addon {
 			's'      => array( 'style' => true ),
 			'span'   => array( 'style' => true ),
 			'font'   => array( 'color' => true, 'size' => true, 'style' => true ),
-			'ul'     => array( 'style' => true ),
-			'ol'     => array( 'style' => true ),
-			'li'     => array( 'style' => true ),
-			'a'      => array(
+			'ul'         => array( 'style' => true ),
+			'ol'         => array( 'style' => true ),
+			'li'         => array( 'style' => true ),
+			'blockquote' => array( 'style' => true ),
+			'hr'         => array( 'style' => true ),
+			'a'          => array(
 				'href'   => true,
 				'target' => true,
 				'rel'    => true,
@@ -149,6 +151,10 @@ class Rakkor_LastNews_Addon {
 	 * Enqueue editor CSS & JS add-on.
 	 */
 	public static function enqueue_editor_assets() {
+		if ( function_exists( 'wp_enqueue_editor' ) ) {
+			wp_enqueue_editor();
+		}
+
 		wp_enqueue_style(
 			'rakkor-lastnews-frontend',
 			RAKKOR_LASTNEWS_URL . 'assets/css/lastnews.css',
@@ -166,7 +172,7 @@ class Rakkor_LastNews_Addon {
 		wp_enqueue_script(
 			'rakkor-lastnews-editor',
 			RAKKOR_LASTNEWS_URL . 'assets/js/editor-addon.js',
-			array( 'rakkor-editor' ),
+			array( 'rakkor-editor', 'wp-editor' ),
 			RAKKOR_LASTNEWS_VERSION,
 			true
 		);

@@ -1,7 +1,8 @@
 /**
- * Rakkor - LastNews Editor Add-on
- * Registers the "lastnews" widget into Rakkor Core (window.RakkorEditor) with:
- * - RichText Title + Optional RichText Description
+ * Rakkor - LastNews Editor Add-on (v1.1.0)
+ * Registers the "lastnews" widget into Rakkor Core with:
+ * - Native WordPress TinyMCE (full 2-row toolbar, wordpress_adv_hidden: false)
+ *   + HTML (Quicktags) modal for both Title and Description
  * - Optional Date Sort button next to the title
  * - Dynamic source selector (Latest posts or any WordPress category)
  * - Configurable count (1..30) and columns (1..5) + live canvas preview
@@ -11,89 +12,148 @@
 
   if (!window.RakkorEditor) return;
 
-  function buildRichText(initialHtml, placeholder, onChange, onCommit) {
+  const EDITOR_ID = 'rkLastNewsTinymce';
+  let modalEl = null;
+  let activeCallback = null;
+
+  function ensureModal() {
+    if (modalEl) return modalEl;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'rk-ln-tmce-backdrop';
+    backdrop.id = 'rkLnTmceBackdrop';
+    backdrop.innerHTML = `
+      <div class="rk-ln-tmce-modal" role="dialog" aria-modal="true" aria-labelledby="rkLnTmceTitle">
+        <div class="rk-ln-tmce-modal__head">
+          <h3 class="rk-ln-tmce-modal__title" id="rkLnTmceTitle">Éditeur TinyMCE / HTML</h3>
+          <button type="button" class="rk-mini-btn" id="rkLnTmceClose" title="Fermer">✕</button>
+        </div>
+        <div class="rk-ln-tmce-modal__body">
+          <textarea id="${EDITOR_ID}" rows="10"></textarea>
+        </div>
+        <div class="rk-ln-tmce-modal__footer">
+          <span class="rk-ln-tmce-modal__hint">Onglets <strong>Visuel</strong> (TinyMCE) ou <strong>Texte</strong> (HTML brut).</span>
+          <div class="rk-ln-tmce-modal__btns">
+            <button type="button" class="rk-btn" id="rkLnTmceClear">Vider</button>
+            <button type="button" class="rk-btn" id="rkLnTmceCancel">Annuler</button>
+            <button type="button" class="rk-btn rk-btn--primary" id="rkLnTmceApply">Appliquer</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.querySelector('#rkLnTmceClose').onclick = closeModal;
+    backdrop.querySelector('#rkLnTmceCancel').onclick = closeModal;
+    backdrop.querySelector('#rkLnTmceClear').onclick = () => {
+      if (window.tinymce && window.tinymce.get(EDITOR_ID)) {
+        window.tinymce.get(EDITOR_ID).setContent('');
+      }
+      const ta = document.getElementById(EDITOR_ID);
+      if (ta) ta.value = '';
+    };
+    backdrop.querySelector('#rkLnTmceApply').onclick = () => {
+      let html = '';
+      if (window.wp && window.wp.editor && typeof window.wp.editor.getContent === 'function') {
+        html = window.wp.editor.getContent(EDITOR_ID) || '';
+      } else {
+        const ta = document.getElementById(EDITOR_ID);
+        html = ta ? ta.value : '';
+      }
+      if (typeof activeCallback === 'function') {
+        activeCallback(html.trim());
+      }
+      closeModal();
+    };
+
+    modalEl = backdrop;
+    return modalEl;
+  }
+
+  function destroyTinyMCE() {
+    try {
+      if (window.wp && window.wp.editor && typeof window.wp.editor.remove === 'function') {
+        window.wp.editor.remove(EDITOR_ID);
+      } else if (window.tinymce && window.tinymce.get(EDITOR_ID)) {
+        window.tinymce.get(EDITOR_ID).remove();
+      }
+    } catch (e) {}
+  }
+
+  function closeModal() {
+    destroyTinyMCE();
+    if (modalEl) modalEl.classList.remove('is-open');
+    activeCallback = null;
+  }
+
+  function openTinyMCEModal(modalTitle, initialHtml, onApply) {
+    const backdrop = ensureModal();
+    destroyTinyMCE();
+
+    activeCallback = onApply;
+    const titleEl = backdrop.querySelector('#rkLnTmceTitle');
+    if (titleEl) titleEl.textContent = modalTitle;
+
+    const ta = document.getElementById(EDITOR_ID);
+    ta.value = String(initialHtml || '');
+
+    backdrop.classList.add('is-open');
+
+    if (window.wp && window.wp.editor && typeof window.wp.editor.initialize === 'function') {
+      const defaults =
+        typeof window.wp.editor.getDefaultSettings === 'function'
+          ? window.wp.editor.getDefaultSettings()
+          : { tinymce: {} };
+
+      const basePlugins = (defaults.tinymce && defaults.tinymce.plugins) || 'lists,paste,tabfocus,textcolor,wordpress,wplink';
+      const pluginSet = Array.from(
+        new Set(
+          String(basePlugins)
+            .split(/[\s,]+/)
+            .concat(['lists', 'textcolor', 'colorpicker', 'hr', 'charmap', 'wordpress', 'wplink'])
+            .filter(Boolean)
+        )
+      ).join(',');
+
+      window.wp.editor.initialize(EDITOR_ID, {
+        tinymce: Object.assign({}, defaults.tinymce || {}, {
+          wpautop: true,
+          height: 300,
+          menubar: false,
+          wordpress_adv_hidden: false,
+          plugins: pluginSet,
+          toolbar1: 'formatselect fontselect fontsizeselect | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify',
+          toolbar2: 'forecolor backcolor | bullist numlist blockquote hr | outdent indent | link unlink charmap | removeformat undo redo',
+          fontsize_formats: '12px 14px 16px 18px 20px 24px 28px 32px 40px 48px 60px',
+          content_style:
+            'body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.45; color: #FFFFFF; background: #1E1636; padding: 12px; } a { color: #FBBF24; } blockquote { border-left: 3px solid #F97316; padding-left: 10px; margin: 8px 0; }',
+          setup(editor) {
+            editor.on('init', () => {
+              editor.setContent(ta.value);
+            });
+          },
+        }),
+        quicktags: true,
+        mediaButtons: false,
+      });
+    }
+  }
+
+  function makeTinyMCELauncher(currentHtml, modalTitle, btnLabel, onApply) {
     const wrap = document.createElement('div');
-    wrap.className = 'rk-ln-rt-wrap';
+    const preview = document.createElement('div');
+    preview.className = 'rk-ln-rt-preview-box';
+    const plain = String(currentHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    preview.textContent = plain ? plain.slice(0, 140) : '';
 
-    const tb = document.createElement('div');
-    tb.className = 'rk-ln-rt-toolbar';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rk-btn rk-btn--primary';
+    btn.style.cssText = 'width:100%;justify-content:center;font-size:0.78rem;';
+    btn.textContent = btnLabel;
+    btn.onclick = () => openTinyMCEModal(modalTitle, currentHtml, onApply);
 
-    const ed = document.createElement('div');
-    ed.className = 'rk-ln-rt-editor';
-    ed.contentEditable = 'true';
-    ed.setAttribute('data-placeholder', placeholder);
-    ed.innerHTML = String(initialHtml || '');
-
-    let savedRange = null;
-    const saveSel = () => {
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0 && ed.contains(sel.anchorNode)) {
-        savedRange = sel.getRangeAt(0).cloneRange();
-      }
-    };
-    const restoreSel = () => {
-      ed.focus();
-      if (savedRange) {
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(savedRange);
-      }
-    };
-    const sync = (commit) => {
-      const html = ed.innerHTML.trim();
-      const clean = html === '<br>' || html === '<div><br></div>' ? '' : html;
-      onChange(clean);
-      if (commit) onCommit();
-    };
-    const exec = (cmd, val = null) => {
-      restoreSel();
-      document.execCommand(cmd, false, val);
-      saveSel();
-      sync(true);
-    };
-
-    const blockSel = document.createElement('select');
-    blockSel.className = 'rk-ln-rt-select';
-    [['P', 'P'], ['H2', 'H2'], ['H3', 'H3'], ['H4', 'H4']].forEach(([v, l]) => {
-      const o = document.createElement('option');
-      o.value = v; o.textContent = l;
-      blockSel.appendChild(o);
-    });
-    blockSel.onchange = () => exec('formatBlock', '<' + blockSel.value + '>');
-    tb.appendChild(blockSel);
-
-    const addBtn = (htmlLabel, title, fn) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'rk-ln-rt-btn';
-      b.innerHTML = htmlLabel;
-      b.title = title;
-      b.onmousedown = (e) => { e.preventDefault(); saveSel(); };
-      b.onclick = fn;
-      tb.appendChild(b);
-    };
-
-    addBtn('<strong>B</strong>', 'Gras', () => exec('bold'));
-    addBtn('<em>I</em>', 'Italique', () => exec('italic'));
-    addBtn('<u>U</u>', 'Souligné', () => exec('underline'));
-
-    const color = document.createElement('input');
-    color.type = 'color';
-    color.className = 'rk-ln-rt-color';
-    color.value = '#FBBF24';
-    color.title = 'Couleur sur sélection';
-    color.onmousedown = () => saveSel();
-    color.oninput = () => exec('foreColor', color.value);
-    tb.appendChild(color);
-
-    addBtn('Tx', 'Effacer le formatage', () => exec('removeFormat'));
-
-    ed.addEventListener('keyup', saveSel);
-    ed.addEventListener('mouseup', saveSel);
-    ed.addEventListener('input', () => sync(false));
-    ed.addEventListener('blur', () => sync(true));
-
-    wrap.append(tb, ed);
+    wrap.append(preview, btn);
     return wrap;
   }
 
@@ -172,22 +232,30 @@
       const c = obj.content;
 
       addField(
-        'Titre du widget (RichText)',
-        buildRichText(
+        'Titre du widget (TinyMCE / HTML)',
+        makeTinyMCELauncher(
           c.title || '',
-          'Ex. Dernières actualités…',
-          (html) => { c.title = html; api.renderCanvas(); },
-          () => api.pushHistory()
+          'Éditeur TinyMCE / HTML — Titre LastNews',
+          '✏️ Éditer le titre (TinyMCE / HTML)',
+          (html) => {
+            c.title = html;
+            api.pushHistory();
+            api.renderAll();
+          }
         )
       );
 
       addField(
-        'Description (optionnelle, RichText)',
-        buildRichText(
+        'Description optionnelle (TinyMCE / HTML)',
+        makeTinyMCELauncher(
           c.description || '',
-          'Texte d’introduction optionnel…',
-          (html) => { c.description = html; api.renderCanvas(); },
-          () => api.pushHistory()
+          'Éditeur TinyMCE / HTML — Description LastNews',
+          '✏️ Éditer la description (TinyMCE / HTML)',
+          (html) => {
+            c.description = html;
+            api.pushHistory();
+            api.renderAll();
+          }
         )
       );
 

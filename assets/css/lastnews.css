@@ -1,0 +1,279 @@
+/* ==========================================================================
+   Rakkor - LastNews Frontend Styles (1 to 5 responsive columns, date above card)
+   ========================================================================== */
+.rk-lastnews {
+  width: 100%;
+}
+
+/* Header: RichText Title + Sort Button + Optional Description */
+.rk-ln-header {
+  margin-bottom: 1.5rem;
+}
+
+.rk-ln-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.rk-ln-header__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #FFFFFF;
+}
+
+.rk-ln-header__title h1,
+.rk-ln-header__title h2,
+.rk-ln-header__title h3,
+.rk-ln-header__title h4,
+.rk-ln-header__title p {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.rk-ln-header__desc {
+  margin-top: 0.55rem;
+  color: #E2E8F0;
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.rk-ln-header__desc p {
+  margin: 0 0 0.45em;
+}
+
+.rk-ln-header__desc p:last-child {
+  margin-bottom: 0;
+}
+
+/* Sort Button next to title */
+.rk-ln-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  background: rgba(16, 11, 34, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #FDE68A;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.rk-ln-sort-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.rk-ln-sort-btn__icon {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+
+.rk-lastnews[data-order="asc"] .rk-ln-sort-btn__icon {
+  transform: rotate(180deg);
+}
+
+/* Responsive Grid: 1 to 5 columns */
+.rk-ln-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--rk-ln-cols, 3), minmax(0, 1fr));
+  gap: 1.4rem;
+  align-items: stretch;
+}
+
+.rk-ln-grid--1 { grid-template-columns: 1fr; }
+.rk-ln-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rk-ln-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rk-ln-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rk-ln-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+@media (max-width: 1120px) {
+  .rk-ln-grid--4,
+  .rk-ln-grid--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .rk-ln-grid--3,
+  .rk-ln-grid--4,
+  .rk-ln-grid--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .rk-ln-grid--2,
+  .rk-ln-grid--3,
+  .rk-ln-grid--4,
+  .rk-ln-grid--5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Item wrapper: Date ABOVE the card */
+.rk-ln-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rk-ln-item__date {
+  margin: 0 0 0.45rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #FDE68A;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Card / Bubble */
+.rk-ln-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: rgba(16, 11, 34, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 12px 30px -10px rgba(10, 4, 28, 0.45);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.rk-ln-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px -12px rgba(10, 4, 28, 0.58), 0 0 24px rgba(249, 115, 22, 0.42);
+}
+
+.rk-ln-card.has-gradient-border::before,
+.rk-ln-empty.has-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #F97316 0%, #FBBF24 50%, #EA580C 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Strict aspect ratio container with object-fit: cover (zero distortion) */
+.rk-ln-card__media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: linear-gradient(135deg, #312E81 0%, #9333EA 55%, #F97316 100%);
+  text-decoration: none;
+}
+
+.rk-ln-card__img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.rk-ln-card:hover .rk-ln-card__img {
+  transform: scale(1.04);
+}
+
+.rk-ln-card__placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 800;
+  font-size: 1.4rem;
+}
+
+.rk-ln-card__cat {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 0.22rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(15, 10, 32, 0.78);
+  backdrop-filter: blur(6px);
+  color: #FDE68A;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.rk-ln-card__body {
+  padding: 1.05rem 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.rk-ln-card__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #FFFFFF;
+}
+
+.rk-ln-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rk-ln-card__title a:hover {
+  color: #FBBF24;
+}
+
+.rk-ln-card__excerpt {
+  margin: 0 0 0.9rem;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: #CBD5E1;
+  flex: 1;
+}
+
+.rk-ln-card__more {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #FBBF24;
+  text-decoration: none;
+}
+
+/* Empty State */
+.rk-ln-empty {
+  position: relative;
+  padding: 2rem 1.5rem;
+  border-radius: 20px;
+  background: rgba(16, 11, 34, 0.55);
+  backdrop-filter: blur(12px);
+  text-align: center;
+  color: #E2E8F0;
+  isolation: isolate;
+}
+
+.rk-ln-empty p {
+  margin: 0;
+}
